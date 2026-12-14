@@ -1,6 +1,8 @@
 server:
-  port: 8083
-  address: 127.0.0.1
+  # 云平台（Render/Koyeb/Northflank 等）通常通过 PORT 注入端口；
+  # 本地默认 8083。容器内需监听 0.0.0.0，由 SERVER_ADDRESS 覆盖。
+  port: ${PORT:8083}
+  address: ${SERVER_ADDRESS:127.0.0.1}
   servlet:
     encoding:
       charset: UTF-8
@@ -11,7 +13,8 @@ spring:
     name: preflight
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/preflight?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    # 本地默认连本机 MySQL；云平台通过 SPRING_DATASOURCE_URL 覆盖
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3306/preflight?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:123456}
     hikari:

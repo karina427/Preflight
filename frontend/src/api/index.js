@@ -1,7 +1,11 @@
 import axios from 'axios'
 
+// 后端地址：本地开发走 /api（Vite 代理或 serve-dist 代理）；
+// 部署到 GitHub Pages 时由构建变量 VITE_API_BASE 指向后端公网地址。
+const API_BASE = import.meta.env.VITE_API_BASE || '/api'
+
 const http = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE,
   timeout: 60000,
 })
 
