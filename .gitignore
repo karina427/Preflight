@@ -1,0 +1,38 @@
+# 依赖与构建产物
+node_modules/
+frontend/node_modules/
+backend/target/
+frontend/dist/
+out/
+.tmp/
+*.jar
+*.tar.gz
+*.log
+logs/
+
+# 本地运行数据
+backend/data/
+workspace/
+data/
+
+# 压缩包
+*.zip
+
+# 本地环境配置（含机器相关路径与凭据）
+backend/maven-settings.xml
+backend/.m2/
+.env
+.env.*
+application-local.yml
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+
+# 系统
+.DS_Store
+Thumbs.db
+*.swp

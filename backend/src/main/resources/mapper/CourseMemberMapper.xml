@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.CourseMemberMapper">
+
+    <insert id="insertIfAbsent">
+        INSERT IGNORE INTO pf_course_member (course_id, user_id)
+        VALUES (#{courseId}, #{userId})
+    </insert>
+
+    <select id="countByCourseAndUser" resultType="int">
+        SELECT COUNT(*) FROM pf_course_member
+        WHERE course_id = #{courseId} AND user_id = #{userId}
+    </select>
+
+    <select id="listMembers" resultType="java.util.LinkedHashMap">
+        SELECT u.student_no AS studentNo,
+               u.name       AS name,
+               m.joined_at  AS joinedAt,
+               (SELECT COUNT(*) FROM pf_submission s
+                WHERE s.student_id = u.id
+                  AND s.assignment_id IN (SELECT id FROM pf_assignment WHERE course_id = #{courseId})
+               ) AS submitCount
+        FROM pf_course_member m
+        JOIN pf_user u ON u.id = m.user_id
+        WHERE m.course_id = #{courseId} AND u.role = 'STUDENT'
+        ORDER BY m.joined_at
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countMembers" resultType="int">
+        SELECT COUNT(*) FROM pf_course_member m
+        JOIN pf_user u ON u.id = m.user_id
+        WHERE m.course_id = #{courseId} AND u.role = 'STUDENT'
+    </select>
+
+    <select id="findByCourse" resultType="com.preflight.entity.CourseMember">
+        SELECT * FROM pf_course_member WHERE course_id = #{courseId}
+    </select>
+
+</mapper>

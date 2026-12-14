@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.CheckRunMapper">
+
+    <select id="findBySubmissionId" resultType="com.preflight.entity.CheckRun">
+        SELECT * FROM pf_check_run WHERE submission_id = #{submissionId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pf_check_run (submission_id, spec_id, status, total_checks)
+        VALUES (#{submissionId}, #{specId}, #{status}, #{totalChecks})
+    </insert>
+
+    <update id="updateProgress">
+        UPDATE pf_check_run
+        SET finished_checks = #{finishedChecks},
+            current_check = #{currentCheck}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStarted">
+        UPDATE pf_check_run SET status = #{status}, started_at = #{at} WHERE id = #{id}
+    </update>
+
+    <update id="updateFinished">
+        UPDATE pf_check_run SET status = #{status}, finished_at = #{at} WHERE id = #{id}
+    </update>
+
+    <insert id="insertResult" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pf_check_result
+            (run_id, check_key, check_name, check_type, severity, status,
+             duration_ms, output_summary, hint, sort_order)
+        VALUES
+            (#{runId}, #{checkKey}, #{checkName}, #{checkType}, #{severity}, #{status},
+             #{durationMs}, #{outputSummary}, #{hint}, #{sortOrder})
+    </insert>
+
+    <select id="findResults" resultType="com.preflight.entity.CheckResult">
+        SELECT * FROM pf_check_result WHERE run_id = #{runId} ORDER BY sort_order
+    </select>
+
+    <select id="findResultById" resultType="com.preflight.entity.CheckResult">
+        SELECT * FROM pf_check_result WHERE id = #{id}
+    </select>
+
+    <delete id="deleteResults">
+        DELETE FROM pf_check_result WHERE run_id = #{runId}
+    </delete>
+
+</mapper>

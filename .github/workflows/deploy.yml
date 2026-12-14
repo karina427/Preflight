@@ -1,0 +1,90 @@
+name: Deploy Preflight
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  JAVA_VERSION: '17'
+  NODE_VERSION: '20'
+
+jobs:
+  # ---------- 构建 ----------
+  build:
+    name: 构建前端与后端
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: 安装 Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 编译后端
+        working-directory: backend
+        run: mvn -B -DskipTests package
+
+      - name: 构建前端
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: 打包构建产物
+        run: |
+          mkdir -p out
+          cp backend/target/preflight-server-1.0.0.jar out/app.jar
+          tar -czf out/dist.tar.gz -C frontend/dist .
+          ls -lh out
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: preflight-build
+          path: out/
+
+  # ---------- 部署 ----------
+  deploy:
+    name: 部署到服务器
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          name: preflight-build
+          path: out
+
+      - name: 传输到服务器
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          source: 'out/app.jar,out/dist.tar.gz'
+          target: '/tmp/preflight'
+          strip_components: 1
+
+      - name: 远程执行部署脚本
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script_stop: true
+          script: |
+            bash /opt/preflight/deploy.sh

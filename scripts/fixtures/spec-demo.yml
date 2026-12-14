@@ -1,0 +1,42 @@
+spec: preflight
+version: 1
+name: 作业9-1 后端骨架验收
+pass_score: 80
+
+checks:
+  - key: backend_compile
+    name: 后端能编译
+    type: command
+    severity: error
+    run: mvn -q -DskipTests compile
+    cwd: backend
+    timeout: 300
+    hint: 先看第一条 ERROR，通常是版本或依赖问题。
+
+  - key: mysql_config
+    name: 配置了 MySQL 数据源
+    type: file_contains
+    severity: error
+    path: backend/src/main/resources/application.yml
+    patterns:
+      - "jdbc:mysql://"
+
+  - key: readme_steps
+    name: README 写了启动步骤
+    type: file_regex
+    severity: warn
+    path: README.md
+    pattern: "(mvn|npm run|启动)"
+    min_matches: 1
+
+  - key: no_node_modules
+    name: 未提交 node_modules
+    type: dir_absent
+    severity: error
+    path: backend/node_modules
+
+  - key: sql_script
+    name: 提交了建表脚本
+    type: file_exists
+    severity: error
+    path: sql/schema.sql

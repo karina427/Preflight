@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.AssignmentMapper">
+
+    <select id="findById" resultType="com.preflight.entity.Assignment">
+        SELECT * FROM pf_assignment WHERE id = #{id}
+    </select>
+
+    <select id="findByCourse" resultType="com.preflight.entity.Assignment">
+        SELECT * FROM pf_assignment WHERE course_id = #{courseId} ORDER BY created_at DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pf_assignment (course_id, title, description, due_at, allow_late, max_size_mb)
+        VALUES (#{courseId}, #{title}, #{description}, #{dueAt}, #{allowLate}, #{maxSizeMb})
+    </insert>
+
+    <update id="update">
+        UPDATE pf_assignment
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="dueAt != null">due_at = #{dueAt},</if>
+            <if test="allowLate != null">allow_late = #{allowLate},</if>
+            <if test="maxSizeMb != null">max_size_mb = #{maxSizeMb},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateCurrentSpec">
+        UPDATE pf_assignment SET current_spec_id = #{specId} WHERE id = #{id}
+    </update>
+
+</mapper>

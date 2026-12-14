@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.CheckStatMapper">
+
+    <select id="findByAssignment" resultType="com.preflight.entity.CheckStat">
+        SELECT * FROM pf_check_stat
+        WHERE assignment_id = #{assignmentId}
+        ORDER BY fail_count DESC
+    </select>
+
+    <insert id="upsertIncrement">
+        INSERT INTO pf_check_stat
+            (assignment_id, check_key, check_name, pass_count, fail_count, warn_count, skip_count, total_duration_ms)
+        VALUES
+            (#{assignmentId}, #{checkKey}, #{checkName}, #{passInc}, #{failInc}, #{warnInc}, #{skipInc}, #{durationMs})
+        ON DUPLICATE KEY UPDATE
+            check_name        = VALUES(check_name),
+            pass_count        = pass_count + VALUES(pass_count),
+            fail_count        = fail_count + VALUES(fail_count),
+            warn_count        = warn_count + VALUES(warn_count),
+            skip_count        = skip_count + VALUES(skip_count),
+            total_duration_ms = total_duration_ms + VALUES(total_duration_ms)
+    </insert>
+
+    <delete id="deleteByAssignment">
+        DELETE FROM pf_check_stat WHERE assignment_id = #{assignmentId}
+    </delete>
+
+</mapper>

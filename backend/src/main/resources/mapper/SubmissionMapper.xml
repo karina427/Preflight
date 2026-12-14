@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.SubmissionMapper">
+
+    <select id="findById" resultType="com.preflight.entity.Submission">
+        SELECT * FROM pf_submission WHERE id = #{id}
+    </select>
+
+    <select id="findByAssignmentAndStudent" resultType="com.preflight.entity.Submission">
+        SELECT * FROM pf_submission
+        WHERE assignment_id = #{assignmentId} AND student_id = #{studentId}
+        ORDER BY submitted_at DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pf_submission
+            (assignment_id, student_id, spec_id, file_path, file_size, file_sha256, status)
+        VALUES
+            (#{assignmentId}, #{studentId}, #{specId}, #{filePath}, #{fileSize}, #{fileSha256}, #{status})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE pf_submission
+        SET status = #{status},
+            error_message = #{errorMessage}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStarted">
+        UPDATE pf_submission SET status = 'RUNNING', started_at = #{at} WHERE id = #{id}
+    </update>
+
+    <update id="updateFinished">
+        UPDATE pf_submission
+        SET status = #{status},
+            score = #{score},
+            passed_count = #{passedCount},
+            error_total = #{errorTotal},
+            finished_at = #{at}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 每位学生取最新一次提交（用 MAX(id)，自增 id 天然反映提交顺序） -->
+    <select id="listLatestByAssignment" resultType="java.util.LinkedHashMap">
+        SELECT s.id                AS submissionId,
+               u.student_no        AS studentNo,
+               u.name              AS studentName,
+               s.status            AS status,
+               s.score             AS score,
+               s.submitted_at      AS submittedAt,
+               s.passed_count      AS passedCount,
+               s.error_total       AS errorTotal,
+               (SELECT COUNT(*) FROM pf_submission x
+                WHERE x.assignment_id = s.assignment_id AND x.student_id = s.student_id) AS submitCount
+        FROM pf_submission s
+        JOIN (SELECT student_id, MAX(id) AS max_id
+              FROM pf_submission
+              WHERE assignment_id = #{assignmentId}
+              <if test="status != null and status != ''">
+                  AND status = #{status}
+              </if>
+              GROUP BY student_id) t ON s.id = t.max_id
+        JOIN pf_user u ON u.id = s.student_id
+        ORDER BY s.submitted_at DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countLatestByAssignment" resultType="int">
+        SELECT COUNT(DISTINCT student_id) FROM pf_submission
+        WHERE assignment_id = #{assignmentId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+    </select>
+
+    <select id="findLatestDoneByAssignment" resultType="com.preflight.entity.Submission">
+        SELECT s.*
+        FROM pf_submission s
+        JOIN (SELECT student_id, MAX(id) AS max_id
+              FROM pf_submission
+              WHERE assignment_id = #{assignmentId} AND status = 'DONE'
+              GROUP BY student_id) t ON s.id = t.max_id
+    </select>
+
+    <select id="countByAssignmentAndStudent" resultType="int">
+        SELECT COUNT(*) FROM pf_submission
+        WHERE assignment_id = #{assignmentId} AND student_id = #{studentId}
+    </select>
+
+    <select id="findLatestDone" resultType="com.preflight.entity.Submission">
+        SELECT * FROM pf_submission
+        WHERE assignment_id = #{assignmentId} AND student_id = #{studentId} AND status = 'DONE'
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="lastSubmitTime" resultType="java.time.LocalDateTime">
+        SELECT MAX(submitted_at) FROM pf_submission
+        WHERE assignment_id = #{assignmentId} AND student_id = #{studentId}
+    </select>
+
+    <select id="findUnfinished" resultType="com.preflight.entity.Submission">
+        SELECT * FROM pf_submission WHERE status IN ('QUEUED', 'RUNNING') ORDER BY id
+    </select>
+
+</mapper>

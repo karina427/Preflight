@@ -1,0 +1,63 @@
+server:
+  port: 8083
+  address: 127.0.0.1
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: preflight
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/preflight?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 30MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+mybatis:
+  mapper-locations: classpath:/mapper/**/*.xml
+  type-aliases-package: com.preflight.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+preflight:
+  jwt:
+    secret: ${JWT_SECRET:preflight-dev-secret-key-please-change-in-production-2026}
+    expire-hours: 168
+  workspace:
+    # 提交包与解压目录的根。相对路径以服务启动目录为基准，
+    # 生产环境建议用绝对路径（见 README 部署一节）
+    root: ${WORKSPACE_ROOT:./data/workspace}
+  checker:
+    # 执行队列容量与并发线程数（2C2G 机器上限为 2）
+    queue-capacity: 50
+    threads: 2
+    # 单个 zip 解压后最大总大小（字节）
+    max-extracted-bytes: 209715200
+    # 最多文件条目数
+    max-entries: 2000
+    # Docker 沙箱开关；关闭时 command 类检查会被标记为 skipped
+    docker-enabled: ${DOCKER_ENABLED:false}
+    docker-image: maven:3.9-eclipse-temurin-17
+  ai:
+    enabled: ${AI_ENABLED:false}
+    api-url: ${AI_API_URL:}
+    api-key: ${AI_API_KEY:}
+    timeout-seconds: 15
+
+logging:
+  level:
+    com.preflight: info
+    org.springframework.web: warn

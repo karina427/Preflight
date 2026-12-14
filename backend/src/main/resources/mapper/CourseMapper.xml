@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.preflight.mapper.CourseMapper">
+
+    <select id="findById" resultType="com.preflight.entity.Course">
+        SELECT * FROM pf_course WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultType="com.preflight.entity.Course">
+        SELECT * FROM pf_course WHERE code = #{code}
+    </select>
+
+    <select id="findByTeacher" resultType="com.preflight.entity.Course">
+        SELECT * FROM pf_course WHERE teacher_id = #{teacherId} ORDER BY created_at DESC
+    </select>
+
+    <select id="findByStudent" resultType="com.preflight.entity.Course">
+        SELECT c.*
+        FROM pf_course c
+        JOIN pf_course_member m ON m.course_id = c.id
+        WHERE m.user_id = #{studentId}
+        ORDER BY c.created_at DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO pf_course (teacher_id, name, term, description, code)
+        VALUES (#{teacherId}, #{name}, #{term}, #{description}, #{code})
+    </insert>
+
+    <update id="update">
+        UPDATE pf_course
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="term != null">term = #{term},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="archived != null">archived = #{archived},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <select id="countAssignments" resultType="int">
+        SELECT COUNT(*) FROM pf_assignment WHERE course_id = #{courseId}
+    </select>
+
+    <select id="countMembers" resultType="int">
+        SELECT COUNT(*) FROM pf_course_member WHERE course_id = #{courseId}
+    </select>
+
+</mapper>
