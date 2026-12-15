@@ -87,6 +87,10 @@ public class SafeUnzipper {
 
                     String name = entry.getName();
                     validateEntryName(name);
+                    // Windows 下用资源管理器/Compress-Archive 打的 zip，条目名里是反斜杠 "\"；
+                    // Linux 上反斜杠会被当成普通文件名字符，导致整个目录扁平化、检查全找不到文件。
+                    // 统一转成正斜杠后再解析路径。
+                    name = name.replace('\\', '/');
 
                     Path target = destAbs.resolve(name).normalize();
                     // 关键校验：解析后必须仍在目标目录内
